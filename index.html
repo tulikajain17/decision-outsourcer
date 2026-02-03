@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Decision Outsourcer — Pick My Next Task</title>
+  <style>
+    :root{
+      --bg:#0b0f19;
+      --card:#121a2a;
+      --muted:#8da2c0;
+      --text:#eaf0ff;
+      --line:#21304a;
+      --accent:#8b5cf6;
+      --accent2:#22c55e;
+      --danger:#fb7185;
+      --warn:#fbbf24;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      color:var(--text);
+      background: radial-gradient(1200px 600px at 20% -10%, rgba(139,92,246,.35), transparent 60%),
+                  radial-gradient(900px 500px at 110% 10%, rgba(34,197,94,.20), transparent 55%),
+                  var(--bg);
+      min-height:100vh;
+    }
+    .wrap{
+      max-width: 1100px;
+      margin: 28px auto;
+      padding: 0 16px 48px;
+    }
+    header{
+      display:flex;
+      gap:16px;
+      align-items:flex-end;
+      justify-content:space-between;
+      margin-bottom:18px;
+    }
+    h1{
+      font-size: 26px;
+      margin:0;
+      letter-spacing:.2px;
+    }
+    .tagline{
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 640px;
+      line-height:1.4;
+    }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 12px;
+      border:1px solid rgba(255,255,255,.10);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 12px;
+      background: rgba(255,255,255,.03);
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 16px;
+    }
+    @media (max-width: 980px){
+      .grid{grid-template-columns:1fr}
+      header{flex-direction:column; align-items:flex-start}
+    }
+
+    .card{
+      background: rgba(18,26,42,.92);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+    .card h2{
+      margin: 0 0 10px;
+      font-size: 16px;
+      letter-spacing:.2px;
+    }
+    textarea{
+      width:100%;
+      min-height: 160px;
+      resize: vertical;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.03);
+      color: var(--text);
+      outline:none;
+      line-height:1.35;
+      font-size: 14px;
+    }
+    textarea::placeholder{color: rgba(141,162,192,.7)}
+    .row{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      margin-top: 10px;
+    }
+    .controls{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:center;
+    }
+    select, button, .btn{
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.05);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 13px;
+      outline:none;
+      cursor:pointer;
+    }
+    select{padding-right: 30px}
+    button.primary{
+      background: linear-gradient(135deg, rgba(139,92,246,.95), rgba(139,92,246,.55));
+      border: 1px solid rgba(139,92,246,.6);
+    }
+    button.good{
+      background: linear-gradient(135deg, rgba(34,197,94,.9), rgba(34,197,94,.45));
+      border: 1px solid rgba(34,197,94,.55);
+    }
+    button.danger{
+      background: linear-gradient(135deg, rgba(251,113,133,.9), rgba(251,113,133,.45));
+      border: 1px solid rgba(251,113,133,.55);
+    }
+    button:disabled{
+      opacity:.55;
+      cursor:not-allowed;
+    }
+
+    .tasks{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      max-height: 520px;
+      overflow:auto;
+      padding-right: 2px;
+    }
+    .task{
+      border: 1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.03);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .taskTop{
+      display:flex;
+      gap:10px;
+      justify-content:space-between;
+      align-items:flex-start;
+    }
+    .taskName{
+      font-size: 14px;
+      line-height: 1.35;
+      margin:0;
+      flex:1;
+      padding-right: 10px;
+    }
+    .taskMeta{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      color: var(--muted);
+      font-size: 12px;
+      white-space:nowrap;
+      font-family: var(--mono);
+    }
+    .tinyBtn{
+      padding: 7px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      background: rgba(255,255,255,.04);
+    }
+    .sliders{
+      display:grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap:10px;
+      margin-top: 10px;
+    }
+    @media (max-width: 720px){
+      .sliders{grid-template-columns: 1fr 1fr}
+    }
+    .sliderBox{
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: 12px;
+      padding: 10px;
+      background: rgba(0,0,0,.10);
+    }
+    .sliderLabel{
+      display:flex;
+      justify-content:space-between;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+    input[type="range"]{
+      width:100%;
+    }
+    .result{
+      margin-top: 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.03);
+      padding: 14px;
+    }
+    .result h3{
+      margin:0 0 8px;
+      font-size: 14px;
+      color: rgba(234,240,255,.92);
+    }
+    .big{
+      font-size: 16px;
+      margin: 0 0 8px;
+      line-height: 1.35;
+    }
+    .why{
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      margin: 0 0 10px;
+    }
+    .start{
+      border-left: 3px solid rgba(34,197,94,.9);
+      padding-left: 10px;
+      font-size: 13px;
+      line-height:1.45;
+      margin: 0;
+    }
+    .toast{
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,.75);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-size: 13px;
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .2s ease;
+    }
+    .toast.show{opacity:1}
+    .hint{
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 10px;
+      line-height: 1.4;
+    }
+    .kbd{
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 2px 8px;
+      border: 1px solid rgba(255,255,255,.18);
+      border-bottom-color: rgba(255,255,255,.10);
+      border-radius: 8px;
+      background: rgba(255,255,255,.05);
+      color: rgba(234,240,255,.92);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Decision Outsourcer</h1>
+        <p class="tagline">Paste your tasks → pick a strategy → get one clear next move (plus a 2-minute starter step). No accounts. No integrations. Just momentum.</p>
+      </div>
+      <div class="pill">⚡ Tip: press <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> to pick</div>
+    </header>
+
+    <div class="grid">
+      <!-- Left: Input -->
+      <section class="card">
+        <h2>1) Paste tasks (one per line)</h2>
+        <textarea id="tasksInput" placeholder="Example:
+Reply to Everton about rate
+Finish workshop slide outline
+Book dentist
+Pay credit card
+Write 1 LinkedIn draft"></textarea>
+
+        <div class="row">
+          <div class="controls">
+            <select id="strategy">
+              <option value="balanced">Balanced (best overall)</option>
+              <option value="quickwin">Quick Win (low effort + decent impact)</option>
+              <option value="bigrock">Big Rock (highest impact)</option>
+              <option value="anxiety">Anxiety Relief (highest dread)</option>
+              <option value="deadline">Deadline First (highest urgency)</option>
+            </select>
+
+            <button class="btn" id="loadSample">Load sample</button>
+            <button class="btn" id="clearAll">Clear</button>
+          </div>
+
+          <div class="controls">
+            <button class="primary" id="buildTasks">Build sliders</button>
+            <button class="good" id="pickNext" disabled>Pick my next task</button>
+            <button class="btn" id="shuffle" disabled>Shuffle</button>
+          </div>
+        </div>
+
+        <div class="result" id="resultBox" style="display:none;">
+          <h3>✅ Your next task</h3>
+          <p class="big" id="topTask"></p>
+          <p class="why" id="whyText"></p>
+          <p class="start" id="startStep"></p>
+
+          <div class="row" style="margin-top:12px;">
+            <div class="controls">
+              <button class="btn" id="copyResult">Copy result</button>
+            </div>
+            <div class="taskMeta" id="scoreMeta"></div>
+          </div>
+        </div>
+
+        <p class="hint">
+          Use sliders if you want. If you don’t touch them, everything defaults to <b>3</b>.
+        </p>
+      </section>
+
+      <!-- Right: Tasks + sliders -->
+      <section class="card">
+        <h2>2) Tune tasks (optional)</h2>
+        <div class="tasks" id="tasksList">
+          <p class="hint" style="margin:0;">Click <b>Build sliders</b> to generate a task list here.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  const tasksInput = $("tasksInput");
+  const strategySel = $("strategy");
+  const tasksList = $("tasksList");
+  const buildBtn = $("buildTasks");
+  const pickBtn = $("pickNext");
+  const shuffleBtn = $("shuffle");
+  const resultBox = $("resultBox");
+  const topTaskEl = $("topTask");
+  const whyEl = $("whyText");
+  const startEl = $("startStep");
+  const scoreMetaEl = $("scoreMeta");
+  const toast = $("toast");
+
+  const loadSampleBtn = $("loadSample");
+  const clearBtn = $("clearAll");
+  const copyBtn = $("copyResult");
+
+  let tasks = [];
+
+  // Persistence
+  const STORAGE_KEY = "decision_outsourcer_v1";
+  function saveState(){
+    const payload = {
+      text: tasksInput.value,
+      strategy: strategySel.value,
+      tasks: tasks
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  }
+  function loadState(){
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    try{
+      const payload = JSON.parse(raw);
+      if(payload?.text) tasksInput.value = payload.text;
+      if(payload?.strategy) strategySel.value = payload.strategy;
+      if(Array.isArray(payload?.tasks)) tasks = payload.tasks;
+    }catch(e){}
+  }
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    setTimeout(()=>toast.classList.remove("show"), 1400);
+  }
+
+  function parseTasks(text){
+    return text
+      .split("\n")
+      .map(t => t.trim())
+      .filter(Boolean)
+      .slice(0, 60);
+  }
+
+  function defaultScores(){
+    return { impact:3, urgency:3, effort:3, dread:3 };
+  }
+
+  function clamp(n, min, max){ return Math.max(min, Math.min(max, n)); }
+
+  function buildTasksUI(fromExisting = false){
+    const names = parseTasks(tasksInput.value);
+    if(names.length === 0){
+      tasksList.innerHTML = `<p class="hint" style="margin:0;">Add at least one task on the left first 🙂</p>`;
+      pickBtn.disabled = true;
+      shuffleBtn.disabled = true;
+      resultBox.style.display = "none";
+      return;
+    }
+
+    // If we have saved tasks & they match, keep scores; else rebuild.
+    const existingByName = new Map(tasks.map(t => [t.name, t]));
+    tasks = names.map(name => {
+      const found = existingByName.get(name);
+      return found ? found : ({ name, ...defaultScores() });
+    });
+
+    renderTasks();
+    pickBtn.disabled = false;
+    shuffleBtn.disabled = false;
+    saveState();
+    showToast("Sliders ready ✅");
+  }
+
+  function renderTasks(){
+    tasksList.innerHTML = "";
+    tasks.forEach((t, idx) => {
+      const card = document.createElement("div");
+      card.className = "task";
+
+      card.innerHTML = `
+        <div class="taskTop">
+          <p class="taskName">${escapeHtml(t.name)}</p>
+          <div class="taskMeta">#${idx+1}
+            <button class="tinyBtn" data-remove="${idx}" title="Remove this task">Remove</button>
+          </div>
+        </div>
+
+        <div class="sliders">
+          ${sliderHTML("Impact", "impact", t.impact, idx, "More leverage / value")}
+          ${sliderHTML("Urgency", "urgency", t.urgency, idx, "Deadline / time pressure")}
+          ${sliderHTML("Effort", "effort", t.effort, idx, "Time / complexity")}
+          ${sliderHTML("Dread", "dread", t.dread, idx, "Emotional resistance")}
+        </div>
+      `;
+      tasksList.appendChild(card);
+    });
+  }
+
+  function sliderHTML(label, key, val, idx, help){
+    const colorHint = key === "dread" ? "😬" : (key === "effort" ? "🧱" : (key === "urgency" ? "⏰" : "🚀"));
+    return `
+      <div class="sliderBox">
+        <div class="sliderLabel">
+          <span>${colorHint} ${label}</span>
+          <span><span id="${key}-${idx}">${val}</span>/5</span>
+        </div>
+        <input type="range" min="0" max="5" step="1" value="${val}"
+          data-idx="${idx}" data-key="${key}" aria-label="${label} slider">
+        <div class="hint" style="margin-top:6px;">${help}</div>
+      </div>
+    `;
+  }
+
+  function escapeHtml(str){
+    return str.replace(/[&<>"']/g, m => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+    }[m]));
+  }
+
+  function scoreTask(t, strategy){
+    // Normalize 0–5
+    const I = clamp(+t.impact,0,5);
+    const U = clamp(+t.urgency,0,5);
+    const E = clamp(+t.effort,0,5);
+    const D = clamp(+t.dread,0,5);
+
+    // Higher score is better; effort penalizes
+    switch(strategy){
+      case "quickwin":
+        return (I*1.2 + U*0.6 + D*0.2) - (E*1.6);
+      case "bigrock":
+        return (I*2.2 + U*0.6) - (E*0.9) - (D*0.2);
+      case "anxiety":
+        return (D*2.0 + U*0.9 + I*0.6) - (E*0.6);
+      case "deadline":
+        return (U*2.2 + I*0.9) - (E*1.0) - (D*0.1);
+      case "balanced":
+      default:
+        return (I*1.6 + U*1.3 + D*0.6) - (E*1.2);
+    }
+  }
+
+  function explainWhy(t, strategy){
+    const parts = [];
+    if(t.impact >= 4) parts.push("high impact");
+    if(t.urgency >= 4) parts.push("time-sensitive");
+    if(t.effort <= 2) parts.push("low effort");
+    if(t.dread >= 4) parts.push("high dread (will reduce stress once started)");
+
+    const base = parts.length ? parts.join(", ") : "a solid next step based on your sliders";
+    const map = {
+      quickwin: `Quick Win mode favors low effort with decent payoff — this is ${base}.`,
+      bigrock: `Big Rock mode prioritizes impact — this stands out as ${base}.`,
+      anxiety: `Anxiety Relief mode prioritizes dread + urgency — this is ${base}.`,
+      deadline: `Deadline First mode prioritizes urgency — this is ${base}.`,
+      balanced: `Balanced mode weighs impact + urgency + dread (and penalizes effort) — this is ${base}.`
+    };
+    return map[strategy] || map.balanced;
+  }
+
+  function startInTwoMinutes(taskName){
+    // Simple heuristic starter steps
+    const n = taskName.toLowerCase();
+
+    if(n.includes("email") || n.includes("reply") || n.includes("message")){
+      return "Open your email/chat, write a 2-sentence draft (don’t perfect it), and hit save as draft.";
+    }
+    if(n.includes("slide") || n.includes("deck") || n.includes("presentation")){
+      return "Open your deck and create ONE slide titled “Outline”. Add 3 bullet headers only.";
+    }
+    if(n.includes("book") || n.includes("schedule") || n.includes("appointment")){
+      return "Open the booking page / phone app and find 2 available times. You don’t have to pick yet.";
+    }
+    if(n.includes("pay") || n.includes("bill") || n.includes("invoice")){
+      return "Open your banking app and navigate to the payment screen. Stop after the payee is selected.";
+    }
+    if(n.includes("write") || n.includes("draft") || n.includes("post")){
+      return "Open a blank doc and write the messiest first sentence. Set a 5-minute timer.";
+    }
+    if(n.includes("clean") || n.includes("declutter") || n.includes("organize")){
+      return "Pick ONE surface (desk/counter). Clear only obvious trash and put 5 items away.";
+    }
+    return "Open the thing you need (doc/app/tab) and do the tiniest first action: title it or add one bullet.";
+  }
+
+  function pickNext(){
+    if(!tasks.length) return;
+
+    const strat = strategySel.value;
+    const ranked = tasks
+      .map(t => ({...t, score: scoreTask(t, strat)}))
+      .sort((a,b) => b.score - a.score);
+
+    const top = ranked[0];
+
+    topTaskEl.textContent = top.name;
+    whyEl.textContent = explainWhy(top, strat);
+    startEl.textContent = "Start in 2 minutes: " + startInTwoMinutes(top.name);
+
+    scoreMetaEl.textContent = `score=${top.score.toFixed(2)} • I${top.impact}/U${top.urgency}/E${top.effort}/D${top.dread}`;
+    resultBox.style.display = "block";
+
+    saveState();
+    showToast("Picked ✅");
+  }
+
+  function shuffleTasks(){
+    for (let i = tasks.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [tasks[i], tasks[j]] = [tasks[j], tasks[i]];
+    }
+    renderTasks();
+    saveState();
+    showToast("Shuffled 🎲");
+  }
+
+  // Events
+  buildBtn.addEventListener("click", () => buildTasksUI());
+  pickBtn.addEventListener("click", pickNext);
+  shuffleBtn.addEventListener("click", shuffleTasks);
+
+  tasksList.addEventListener("input", (e) => {
+    const el = e.target;
+    if(el && el.matches('input[type="range"]')){
+      const idx = +el.dataset.idx;
+      const key = el.dataset.key;
+      const val = +el.value;
+
+      tasks[idx][key] = val;
+      const readout = document.getElementById(`${key}-${idx}`);
+      if(readout) readout.textContent = val;
+
+      saveState();
+    }
+  });
+
+  tasksList.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-remove]");
+    if(!btn) return;
+    const idx = +btn.dataset.remove;
+    tasks.splice(idx, 1);
+
+    // also update textarea to reflect removal
+    tasksInput.value = tasks.map(t => t.name).join("\n");
+    renderTasks();
+    saveState();
+
+    if(tasks.length === 0){
+      pickBtn.disabled = true;
+      shuffleBtn.disabled = true;
+      resultBox.style.display = "none";
+      tasksList.innerHTML = `<p class="hint" style="margin:0;">No tasks left. Paste more on the left 🙂</p>`;
+    }
+  });
+
+  loadSampleBtn.addEventListener("click", () => {
+    tasksInput.value =
+`Reply to a client email about timeline
+Draft outline for next workshop deck
+Pay credit card bill
+Book dentist appointment
+Write 1 LinkedIn post draft
+Clean up downloads folder (10 mins)
+Review 2 job descriptions and pull keywords`;
+    buildTasksUI();
+  });
+
+  clearBtn.addEventListener("click", () => {
+    tasksInput.value = "";
+    tasks = [];
+    tasksList.innerHTML = `<p class="hint" style="margin:0;">Click <b>Build sliders</b> to generate a task list here.</p>`;
+    pickBtn.disabled = true;
+    shuffleBtn.disabled = true;
+    resultBox.style.display = "none";
+    localStorage.removeItem(STORAGE_KEY);
+    showToast("Cleared");
+  });
+
+  copyBtn?.addEventListener("click", async () => {
+    const txt =
+`Next task: ${topTaskEl.textContent}
+Why: ${whyEl.textContent}
+${startEl.textContent}
+(${scoreMetaEl.textContent})`;
+    try{
+      await navigator.clipboard.writeText(txt);
+      showToast("Copied 📋");
+    }catch(e){
+      showToast("Copy failed (browser blocked)");
+    }
+  });
+
+  // Keyboard shortcut: Ctrl/Cmd + Enter to pick
+  document.addEventListener("keydown", (e) => {
+    const isMac = navigator.platform.toUpperCase().includes("MAC");
+    const mod = isMac ? e.metaKey : e.ctrlKey;
+    if(mod && e.key === "Enter" && !pickBtn.disabled){
+      pickNext();
+    }
+  });
+
+  // Auto rebuild when strategy changes (keeps scores)
+  strategySel.addEventListener("change", () => saveState());
+
+  // Load previous state on start
+  loadState();
+  if(tasksInput.value.trim().length){
+    // Build UI from loaded state
+    buildTasksUI(true);
+    // Restore saved scores if any
+    if(tasks.length){
+      renderTasks();
+      pickBtn.disabled = false;
+      shuffleBtn.disabled = false;
+    }
+  }
+</script>
+</body>
+</html>
